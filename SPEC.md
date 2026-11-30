@@ -139,6 +139,7 @@ One row per pass, newest on top.
 
 | Date | Who | What changed |
 |---|---|---|
+| 2026-11-30 | Grok, for Kyle | Proposal pilot D, Glass Tide: a reflective water-temple slice on branch `pilot/glass-tide` (docs/pilots/glass-tide.md). No other spec content changed |
 | 2026-11-30 | Cursor, for Kyle | Pages workflow also publishes each remote `pilot/*` branch at `/pilots/<slug>/`, plus a `/pilots/` index. Main's root deploy is unchanged. No design content changed |
 | 2026-11-30 | Claude, for usr-frank | Verified the build, committed package-lock.json, added configure-pages to the deploy workflow. No spec content changed. (This row had landed in the roles table; moved here.) |
 | 2026-11-29 | Claude, for usr-frank | Added AGENTS.md (agent instructions, current status, next steps for the prototype); CLAUDE.md now imports it. No spec content changed |

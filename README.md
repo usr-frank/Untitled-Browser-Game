@@ -17,7 +17,7 @@ npm run build     # typecheck + production build into dist/
 npm run preview   # serve the production build locally
 ```
 
-Controls (placeholder): WASD or arrow keys to move.
+Controls on this branch are the Glass Tide proposal. See [docs/pilots/glass-tide.md](docs/pilots/glass-tide.md). That write-up is a proposal for usr-frank, not a locked direction.
 
 ## Layout
 

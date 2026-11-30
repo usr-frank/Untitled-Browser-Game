@@ -3,15 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Untitled Browser Game</title>
+    <title>Glass Tide — proposal</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%231a6e78'/%3E%3C/svg%3E" />
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
-      canvas { display: block; }
-      #hud { position: fixed; top: 12px; left: 12px; color: #ddd; font: 13px/1.4 system-ui, sans-serif; pointer-events: none; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #07161a; }
+      canvas { display: block; outline: none; }
+      #boot {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        color: #e7c27a; font: 18px/1.4 Palatino, Georgia, serif; letter-spacing: 0.04em;
+      }
+      #hurt {
+        position: fixed; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle, transparent 42%, rgba(120, 16, 32, 0.5) 100%);
+        transition: opacity 80ms linear;
+      }
+      #hurt.on { opacity: 1; }
+      #hud { position: fixed; inset: 0; pointer-events: none; color: #e7f6f4; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+      #top { display: flex; justify-content: space-between; gap: 16px; padding: 16px 18px; }
+      #kicker { letter-spacing: 0.16em; text-transform: uppercase; font-size: 11px; color: #e7c27a; }
+      #title { font: 28px/1 Palatino, Georgia, serif; color: #f3e2bc; margin: 2px 0 8px; }
+      #hearts { display: flex; gap: 6px; margin-bottom: 6px; }
+      #hearts i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #e7c27a; background: transparent; display: block; }
+      #hearts i.on { background: #e7c27a; box-shadow: 0 0 8px #e7c27a; }
+      #objective { max-width: 420px; color: #d5ece8; }
+      #chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; pointer-events: auto; max-width: 460px; }
+      #chips button, #chips .backend {
+        background: rgba(6, 22, 26, 0.72); color: #d5ece8; border: 1px solid rgba(231, 194, 122, 0.45);
+        border-radius: 999px; padding: 4px 10px; font: 12px/1.2 system-ui, sans-serif; cursor: pointer;
+      }
+      #chips button.on { color: #072026; background: #e7c27a; }
+      #chips kbd { font: inherit; opacity: 0.7; }
+      #boss {
+        position: absolute; left: 50%; top: 18px; transform: translateX(-50%);
+        width: min(420px, 70vw); text-align: center;
+      }
+      #boss b { display: block; font: 16px/1.2 Palatino, Georgia, serif; color: #f3e2bc; margin-bottom: 6px; }
+      #boss-track { height: 8px; border-radius: 99px; background: rgba(6, 22, 26, 0.7); border: 1px solid rgba(184, 255, 246, 0.4); overflow: hidden; }
+      #boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #1a6e78, #d8fff8); }
+      #card {
+        position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+        width: min(560px, calc(100% - 48px)); text-align: center;
+        background: rgba(6, 20, 24, 0.72); border: 1px solid rgba(231, 194, 122, 0.4);
+        padding: 22px 26px 20px; color: #e7f6f4;
+      }
+      #card h1 { font: 40px/1 Palatino, Georgia, serif; margin: 0 0 8px; color: #f6e7c4; }
+      #card p { margin: 0; color: #d5ece8; }
+      #hint {
+        position: absolute; left: 18px; right: 18px; bottom: 14px;
+        color: #b7d4d0; font-size: 13px;
+      }
+      .floater { position: fixed; pointer-events: none; font: 700 16px/1 system-ui, sans-serif; animation: floatup 0.7s ease-out forwards; }
+      .floater.hit { color: #ffe7a8; }
+      .floater.hurt { color: #ffb4b8; }
+      @keyframes floatup { to { transform: translate(-50%, -42px); opacity: 0; } }
     </style>
   </head>
   <body>
-    <div id="hud">WASD to move</div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="boot">Opening the basin…</div>
+    <div id="hurt"></div>
+    <div id="hud" hidden>
+      <div id="top">
+        <div>
+          <div id="kicker">Proposal</div>
+          <div id="title">Glass Tide</div>
+          <div id="hearts"></div>
+          <div id="objective"></div>
+        </div>
+        <div id="chips"></div>
+      </div>
+      <div id="boss" hidden><b>Tide Warden</b><div id="boss-track"><div id="boss-fill"></div></div></div>
+      <div id="card" hidden></div>
+      <div id="hint"></div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

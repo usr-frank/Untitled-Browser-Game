@@ -20,28 +20,13 @@ Stack: three.js + TypeScript (strict) + Vite, deployed to GitHub Pages. These ar
 
 ## Current status (2026-11-30)
 
-Done:
-- Starter scene: greybox room, capsule player, angled overhead perspective camera following the player, WASD/arrow movement clamped inside the walls (`src/main.ts`, `src/input.ts`).
-- GitHub Pages deploy on push to `main` (`.github/workflows/deploy.yml`) works: first green deploy 2026-11-30. Live at https://usr-frank.github.io/Untitled-Browser-Game/
-- The same workflow also builds every remote `pilot/*` branch into `/pilots/<slug>/` (slug is the branch name after `pilot/`) and writes a `/pilots/` index. A pilot that fails to build is skipped with a warning. Refresh is a push to `main`, `workflow_dispatch`, or a cron every 6 hours. The `github-pages` environment still deploys from `main` only.
-- Spec moved into the repo; draft phase table added.
-- Build verified (2026-11-30): `npm install && npm run build` passes on Node 22, the built page renders the room and the player moves; `package-lock.json` committed. The build job in CI also passes.
+This branch (`pilot/glass-tide`) is **proposal pilot D**, not a locked direction. The playable slice and the write-up are in [docs/pilots/glass-tide.md](docs/pilots/glass-tide.md). three is pinned to 0.187.0, `npm run build` passes, and `package-lock.json` is in the repo. SPEC.md Phase 0 is still the team's prototype gate. This pilot does not replace that.
 
-Not yet verified:
-- Nobody has opened the live URL in a real browser yet (the agent sandbox can't reach github.io).
+On `main`, GitHub Pages is live at https://usr-frank.github.io/Untitled-Browser-Game/ . The same workflow builds every remote `pilot/*` branch into `/pilots/<slug>/` and writes a `/pilots/` index. This branch is published at `/pilots/glass-tide/` when that job runs. A pilot that fails `npm run build` is skipped. The `github-pages` environment still deploys from `main` only.
 
-## Next up: Phase 0 prototype
+## Next up
 
-The goal (from SPEC.md): one character moves around one greybox room under the 2.5D camera, attacks, fights one enemy type, can die, and restarts. Don't build beyond that unless a person asks.
-
-Suggested order:
-1. Playtest the live build (link above) to confirm it loads.
-2. Player attack: a short melee swing with a hitbox in front of the player (mouse or key; placeholder input, note it in Open questions).
-3. One enemy type: chases the player, deals contact damage, has health, dies when hit enough.
-4. Player health, death, and restart (a simple HUD line is enough).
-5. Tune feel (speed, attack timing, knockback) and stop; the gate to Phase 1 is a human playtest.
-
-As the game grows, split `src/main.ts` into modules (e.g. `player.ts`, `enemy.ts`, `world.ts`) rather than growing one file.
+usr-frank reviews the pilot (and the other pilots on their own branches) and says what to keep. Don't promote Glass Tide into the spec unless a person asks. If someone continues this branch: play it on a machine with a real GPU so the WebGPU path can be compared with the WebGL2 fallback (`?webgl`). The Pages build passes `--base /Untitled-Browser-Game/pilots/glass-tide/` to `vite build`, so keep asset URLs relative.
 
 ## Commands
 

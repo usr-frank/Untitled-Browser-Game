@@ -2,6 +2,8 @@
 
 A top-down, 2.5D action-adventure that runs in the browser. Built with three.js, TypeScript and Vite.
 
+This branch (`pilot/little-fox-diorama`) is a **proposal** for the content lead, not the game's direction. Read [docs/pilots/little-fox-diorama.md](docs/pilots/little-fox-diorama.md).
+
 Design lives in the living spec: **[SPEC.md](SPEC.md)**. Edit it right here in the repo; it's the source of truth for what we're building.
 
 AI agents (and humans catching up): current status and next steps are in [AGENTS.md](AGENTS.md).
@@ -17,14 +19,16 @@ npm run build     # typecheck + production build into dist/
 npm run preview   # serve the production build locally
 ```
 
-Controls (placeholder): WASD or arrow keys to move.
+Controls for this proposal are in the pilot note: move, a three-hit swing, a dodge, and a block.
 
 ## Layout
 
 ```
-index.html          page shell
-src/main.ts         renderer, scene, camera, game loop
-src/input.ts        keyboard input
+index.html          page shell and HUD
+src/main.ts         renderer boot
+src/input.ts        keyboard and mouse
+src/game/           fox, slimes, garden, feel
+src/render/         TSL materials and the post pipeline
 public/             static files copied as-is (put glTF/GLB, audio here)
 assets-src/         source files (.blend etc.) that are not shipped
 ```
@@ -36,4 +40,4 @@ One-time setup: in the GitHub repo, go to Settings → Pages → Source and pick
 
 `main` is the site root: https://usr-frank.github.io/Untitled-Browser-Game/
 
-Remote branches named `pilot/<slug>` are built in that same workflow and published at `/pilots/<slug>/`. The index is https://usr-frank.github.io/Untitled-Browser-Game/pilots/ . A branch that fails `npm run build` is skipped. The workflow passes `vite build --base=/<repo>/pilots/<slug>/` (from the Pages base path). A pilot stays subpath-safe when its Vite `base` can be overridden that way — `base: './'` in config is fine — and when the game does not hard-code root-absolute asset URLs such as `src="/assets/..."`. The dev entry `src="/src/main.ts"` is fine: Vite rewrites it. Prefer `./src/main.ts` if you want the source to match. The job also runs on `workflow_dispatch` and every 6 hours, so a new pilot branch shows up without a commit on `main`.
+This proposal is published at https://usr-frank.github.io/Untitled-Browser-Game/pilots/little-fox-diorama/ . The Pages workflow passes `vite build --base=/Untitled-Browser-Game/pilots/little-fox-diorama/`. Keep asset URLs relative. The dev script is `./src/main.ts`.

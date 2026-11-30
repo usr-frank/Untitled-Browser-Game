@@ -1,97 +1,85 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { Input } from './input';
+import { createPilot } from './game/game';
+import { Hud } from './game/hud';
 
-// Starter scene: a greybox room, a placeholder player, and an angled overhead camera.
-// Everything here is a placeholder until the spec's camera and art decisions are made.
+/**
+ * Little Fox Diorama — a proposal for usr-frank, not a locked direction.
+ * WebGPURenderer falls back to WebGL2 on its own. `?webgl` forces that path.
+ */
 
-const ROOM_SIZE = 20;
-const PLAYER_SPEED = 6; // units per second
-const CAMERA_OFFSET = new THREE.Vector3(0, 14, 10); // angled overhead view
+const hud = new Hud();
+const input = new Input();
+const params = new URLSearchParams(location.search);
+const forceWebGL = params.has('webgl');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1a1d24);
+const boot = document.querySelector('#start');
+if (boot) boot.textContent = 'Growing the garden…';
 
-const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
-
-// Lighting
-scene.add(new THREE.HemisphereLight(0xdde6ff, 0x30281e, 0.8));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(8, 16, 6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-const s = ROOM_SIZE / 2 + 2;
-Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
-scene.add(sun);
-
-// Greybox room: floor plus four low walls
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(ROOM_SIZE, ROOM_SIZE),
-  new THREE.MeshStandardMaterial({ color: 0x777777 }),
-);
-floor.rotation.x = -Math.PI / 2;
-floor.receiveShadow = true;
-scene.add(floor);
-
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
-const half = ROOM_SIZE / 2;
-for (const [x, z, w, d] of [
-  [0, -half, ROOM_SIZE, 1],
-  [0, half, ROOM_SIZE, 1],
-  [-half, 0, 1, ROOM_SIZE],
-  [half, 0, 1, ROOM_SIZE],
-] as const) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 1.5, d), wallMat);
-  wall.position.set(x, 0.75, z);
-  wall.castShadow = wall.receiveShadow = true;
-  scene.add(wall);
+try {
+  await renderer.init();
+} catch (error) {
+  console.error(error);
+  if (boot) boot.textContent = 'The garden could not start. See the console.';
+  throw error;
 }
 
-// Placeholder player
-const player = new THREE.Mesh(
-  new THREE.CapsuleGeometry(0.4, 0.8, 4, 12),
-  new THREE.MeshStandardMaterial({ color: 0x4fa3ff }),
-);
-player.position.y = 0.8;
-player.castShadow = true;
-scene.add(player);
+const backend = renderer.backend as { isWebGPUBackend?: boolean };
+const isWebGPU = backend.isWebGPUBackend === true;
+const label = isWebGPU ? 'WebGPU' : 'WebGL2';
+console.log(`Little Fox Diorama renderer: ${label}`);
+hud.setRenderer(label);
+if (boot) boot.textContent = "Today's garden";
 
-const input = new Input();
-const clock = new THREE.Clock();
-const move = new THREE.Vector3();
-const bound = half - 0.5 - 0.4; // inside walls, minus player radius
-
-function update(dt: number) {
-  const { x, y } = input.moveAxis();
-  move.set(x, 0, -y);
-  if (move.lengthSq() > 0) {
-    move.normalize().multiplyScalar(PLAYER_SPEED * dt);
-    player.position.add(move);
-    player.position.x = THREE.MathUtils.clamp(player.position.x, -bound, bound);
-    player.position.z = THREE.MathUtils.clamp(player.position.z, -bound, bound);
-    player.rotation.y = Math.atan2(x, -y);
-  }
-
-  camera.position.copy(player.position).add(CAMERA_OFFSET);
-  camera.lookAt(player.position);
+let storedQuality: string | null = null;
+try {
+  storedQuality = localStorage.getItem('little-fox-quality');
+} catch {
+  storedQuality = null;
 }
+const pretty = params.has('lite') ? false : params.has('pretty') ? true : storedQuality !== 'lite';
+const pilot = createPilot(renderer, input, hud, { webgpu: isWebGPU, pretty });
 
-function frame() {
-  const dt = Math.min(clock.getDelta(), 0.1); // clamp so a tab switch doesn't teleport the player
-  update(dt);
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
-}
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+document.querySelector('#start')?.addEventListener('click', () => pilot.start());
+document.querySelector('#fresh')?.addEventListener('click', () => pilot.fresh());
+document.querySelector('#title')?.addEventListener('click', (event) => {
+  if ((event.target as HTMLElement).closest('button')) return;
+  pilot.start();
+});
+document.querySelector('#restart')?.addEventListener('click', () => pilot.restart());
+document.querySelector('#same')?.addEventListener('click', () => pilot.again());
+document.querySelector('#quality')?.addEventListener('click', () => pilot.toggleQuality());
+document.querySelector('#unlock-heart')?.addEventListener('click', () => pilot.buyMeta('heart'));
+document.querySelector('#unlock-ember')?.addEventListener('click', () => pilot.buyMeta('ember'));
+document.querySelector('#offer')?.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest('button');
+  if (!button) return;
+  pilot.choose(Number(button.dataset.i));
 });
 
-frame();
+window.addEventListener('resize', () => pilot.resize());
+renderer.setAnimationLoop(() => pilot.frame());
+
+window.__FOX_PILOT__ = {
+  renderer: label,
+  snapshot: () => pilot.snapshot(),
+  project: (x: number, z: number) => pilot.project(x, z),
+};
+
+declare global {
+  interface Window {
+    __FOX_PILOT__?: {
+      renderer: string;
+      snapshot: () => ReturnType<typeof pilot.snapshot>;
+      project: (x: number, z: number) => { x: number; y: number };
+    };
+  }
+}

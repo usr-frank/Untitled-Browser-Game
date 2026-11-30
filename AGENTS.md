@@ -20,28 +20,21 @@ Stack: three.js + TypeScript (strict) + Vite, deployed to GitHub Pages. These ar
 
 ## Current status (2026-11-30)
 
-Done:
-- Starter scene: greybox room, capsule player, angled overhead perspective camera following the player, WASD/arrow movement clamped inside the walls (`src/main.ts`, `src/input.ts`).
-- GitHub Pages deploy on push to `main` (`.github/workflows/deploy.yml`) works: first green deploy 2026-11-30. Live at https://usr-frank.github.io/Untitled-Browser-Game/
-- The same workflow also builds every remote `pilot/*` branch into `/pilots/<slug>/` (slug is the branch name after `pilot/`) and writes a `/pilots/` index. A pilot that fails to build is skipped with a warning. Refresh is a push to `main`, `workflow_dispatch`, or a cron every 6 hours. The `github-pages` environment still deploys from `main` only.
-- Spec moved into the repo; draft phase table added.
-- Build verified (2026-11-30): `npm install && npm run build` passes on Node 22, the built page renders the room and the player moves; `package-lock.json` committed. The build job in CI also passes.
+This branch is **Pilot B, a proposal** for usr-frank. It is not a locked direction. The write-up is [docs/pilots/little-fox-diorama.md](docs/pilots/little-fox-diorama.md). Other pilots belong on their own branches.
 
-Not yet verified:
-- Nobody has opened the live URL in a real browser yet (the agent sandbox can't reach github.io).
+Main's Pages workflow publishes this branch at `/pilots/little-fox-diorama/` when the branch is on the remote. The site root stays `main`.
 
-## Next up: Phase 0 prototype
+On this branch:
+- three.js is pinned to 0.187.0 (`package-lock.json` included). `WebGPURenderer` with the built-in WebGL2 fallback. Pretty quality is GTAO (half-res, then a blur), bloom, outline, tilt-shift DOF, and FXAA. Lite quality is the scene and the outline. `?webgl` forces WebGL2. Q toggles quality.
+- A seeded run of small dioramas: combat, a shuffled sun-court / nook / shrine, an elite, and the Moss Warden. Charms, petals, a daily seed, and browser-local unlocks. The fox has a procedural walk and run. Keyboard, mouse, and a standard gamepad.
+- Feel numbers are placeholders in `src/game/tune.ts`. The write-up, including the research notes, is the pilot doc.
+- `npm run build -- --base /<repo>/pilots/little-fox-diorama/` is how Pages should publish this branch. Vite's own `base` stays `./`, and the source does not hard-code root-absolute asset URLs.
 
-The goal (from SPEC.md): one character moves around one greybox room under the 2.5D camera, attacks, fights one enemy type, can die, and restarts. Don't build beyond that unless a person asks.
+Main's greybox is live at https://usr-frank.github.io/Untitled-Browser-Game/ (first green deploy 2026-11-30). This branch does not deploy by itself and does not merge to `main`.
 
-Suggested order:
-1. Playtest the live build (link above) to confirm it loads.
-2. Player attack: a short melee swing with a hitbox in front of the player (mouse or key; placeholder input, note it in Open questions).
-3. One enemy type: chases the player, deals contact damage, has health, dies when hit enough.
-4. Player health, death, and restart (a simple HUD line is enough).
-5. Tune feel (speed, attack timing, knockback) and stop; the gate to Phase 1 is a human playtest.
+## Next up
 
-As the game grows, split `src/main.ts` into modules (e.g. `player.ts`, `enemy.ts`, `world.ts`) rather than growing one file.
+A person should play a run and say whether this direction is worth keeping. Don't treat the pilot as a spec decision. The open question in SPEC.md is the run shape. The gate to anything larger is still a human playtest of feel.
 
 ## Commands
 

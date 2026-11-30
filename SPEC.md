@@ -128,6 +128,7 @@ Tick a question once it's answered and the answer is written into its section.
 - [ ] Art style: low-poly, voxel, toon-shaded, or sprites in 3D?
 - [ ] How long is a play session, and how long is the whole game?
 - [ ] What's the target date for a playable prototype?
+- [ ] [Cursor] Should a Little Fox run stay a short seeded chain of diorama rooms (a clearing, sun-stones, a skippable nook, a shrine, an elite, a warden) with charms and browser-local unlocks, or is that only a prototype of feel? Proposed on `pilot/little-fox-diorama`, not locked.
 
 **Parking lot** (wild ideas, not committed; nothing gets deleted from here, only promoted)
 
@@ -139,8 +140,10 @@ One row per pass, newest on top.
 
 | Date | Who | What changed |
 |---|---|---|
+| 2026-11-30 | Cursor, for Kyle | Pilot proposal only, still on `pilot/little-fox-diorama`: a seeded room run, charms, browser-local meta, and a thicker TSL post stack. Notes in docs/pilots/little-fox-diorama.md. One open question added. No other spec text changed |
+| 2026-11-30 | Cursor, for Kyle | Pilot proposal only: Little Fox Diorama on branch `pilot/little-fox-diorama` (pastel orthographic garden, splitting slimes, two-plate gate, Moss Warden). Write-up in docs/pilots/little-fox-diorama.md. No other spec text changed |
 | 2026-11-30 | Cursor, for Kyle | Pages workflow also publishes each remote `pilot/*` branch at `/pilots/<slug>/`, plus a `/pilots/` index. Main's root deploy is unchanged. No design content changed |
-| 2026-11-30 | Claude, for usr-frank | Verified the build, committed package-lock.json, added configure-pages to the deploy workflow. No spec content changed. (This row had landed in the roles table; moved here.) |
+| 2026-11-30 | Claude, for usr-frank | Verified the build, committed package-lock.json, added configure-pages to the deploy workflow. No spec content changed |
 | 2026-11-29 | Claude, for usr-frank | Added AGENTS.md (agent instructions, current status, next steps for the prototype); CLAUDE.md now imports it. No spec content changed |
 | 2026-11-29 | Claude, for usr-frank | usr-frank takes Content lead for now and can help with code; Code lead still open |
 | 2026-11-29 | Claude, for usr-frank | Moved the spec from the Claude Doc into the repo as SPEC.md, now the source of truth; "own tab" rule became "own file in docs/"; added an edit-in-the-repo rule |

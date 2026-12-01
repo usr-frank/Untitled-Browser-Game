@@ -10,6 +10,7 @@
 
 import type { CodexState } from './codex';
 import { AREA_NAMES, JOURNAL, JOURNAL_TIERS, LORE, completion, journalTier } from './codex';
+import { countSecrets } from './achievements';
 
 export type JournalTotals = {
   areas: number;
@@ -633,7 +634,8 @@ export class JournalPanel {
   }
 
   private renderStats(container: HTMLDivElement, data: JournalOpenData): void {
-    const percent = completion(data.state, data.totals);
+    const secrets = Array.from({ length: countSecrets(data.state.secrets) }, (_, index) => `relic-${index}`);
+    const percent = completion({ ...data.state, secrets }, data.totals);
     const big = element('p', 'journal-percent', `${percent}%`);
     big.setAttribute('aria-label', `Completion ${percent} percent`);
     container.appendChild(big);

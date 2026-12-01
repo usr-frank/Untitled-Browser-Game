@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { UniformNode } from 'three/webgpu';
 import { uniform, vec3 } from 'three/tsl';
-import { hits, lineBlocked, slide, type AABB, type Circle } from './collision';
+import { foeHits, foeSlide as slide, hits, lineBlocked, type AABB, type Circle } from './collision';
 import { POISE_MAX, TUNE } from './tune';
 import { emissiveCrystalMaterial, ringMaterial, shade, toonMaterial, windMaterial } from '../render/materials';
 import type { AtmosphereUniforms } from '../render/moods';
@@ -1749,8 +1749,9 @@ function updateBeetle(
       hooks.sparks(actor.x, 0.5, actor.z, 10, '#ffe27a');
       return false;
     }
-    actor.x = nextX;
-    actor.z = nextZ;
+    const step = slide(actor.x, actor.z, actor.r * 0.9, vx, vz, walls, blocks);
+    actor.x = step.x;
+    actor.z = step.z;
     const hit = touchPlayer(actor, player, blocking, TUNE.beetle.damage, hooks, walls, blocks, iFrameMul);
     if (actor.stateT >= TUNE.beetle.chargeTime) {
       actor.state = 'recover';
@@ -2073,7 +2074,7 @@ function separate(actor: Actor, others: readonly Actor[], walls: readonly AABB[]
       const push = (min - d) * 0.35;
       const nx = actor.x + (dx / d) * push;
       const nz = actor.z + (dz / d) * push;
-      if (!hits(nx, nz, actor.r * 0.7, walls, blocks)) {
+      if (!foeHits(nx, nz, actor.r * 0.7, walls, blocks)) {
         actor.x = nx;
         actor.z = nz;
       }

@@ -83,6 +83,7 @@ import {
   ACHIEVEMENTS,
   AREA_TOTAL,
   CREDITS,
+  countSecrets,
   emptyStats,
   evaluate,
   LORE_TOTAL,
@@ -125,6 +126,7 @@ import { AutoSave, DamageNumbers, detectScheme, glyphFor, type GlyphSchemeName }
 import { DamageLayer, SaveIndicator, type DamagePalette } from './qolui';
 
 type AudioSettings = PlayerSettings & { musicVolume?: number; sfxVolume?: number };
+type GrantableAbility = Ability | 'scent' | 'hop';
 
 function audioVolume(value: number | undefined): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0.8;
@@ -401,11 +403,12 @@ export function createPilot(
     cycle: codexSave.cycle,
     lore: codexSave.lore.length,
     areas: codexSave.areas.length,
-    secrets: Math.min(SECRET_TOTAL, store.data.secrets.length),
+    secrets: Math.min(SECRET_TOTAL, countSecrets(store.data.secrets)),
   };
   let activeScreen: Screen | null = null;
   let endingQueued = false;
   let endingRunning = false;
+  let endingShown = false;
   let flowEpoch = 0;
   let victoryRecorded = false;
   let initialQuestAnnounced = false;
@@ -858,7 +861,7 @@ export function createPilot(
     runStats.cycle = codexSave.cycle;
     runStats.lore = Math.min(LORE_TOTAL, codexSave.lore.length);
     runStats.areas = Math.min(AREA_TOTAL, codexSave.areas.length);
-    runStats.secrets = Math.min(SECRET_TOTAL, store.data.secrets.length);
+    runStats.secrets = Math.min(SECRET_TOTAL, countSecrets(store.data.secrets));
     runStats.maxCombo = Math.max(runStats.maxCombo, maxCombo);
   }
 
@@ -873,7 +876,7 @@ export function createPilot(
       lore: codexSave.lore,
       kills: codexSave.kills,
       areas: codexSave.areas,
-      secrets: store.data.secrets,
+      secrets: Array.from({ length: countSecrets(store.data.secrets) }, (_, index) => `relic-${index}`),
       upgrades: upgradeIds(),
     };
   }
@@ -1236,6 +1239,7 @@ export function createPilot(
     mode = 'recap';
     audio.setPaused(false);
     const ending = showEnding(SCRIPTS.ending.map((line) => line.text), { holdToSkip: accessibility.holdToSkip });
+    endingShown = true;
     activeScreen = ending;
     await ending.done;
     if (epoch !== flowEpoch) return;
@@ -1472,6 +1476,17 @@ export function createPilot(
     }
   }
 
+  function unlockAbility(ability: GrantableAbility): void {
+    if (ability === 'pounce') store.data.pounceUnlocked = true;
+    else if (ability === 'burrow') store.data.burrowUnlocked = true;
+    else if (ability === 'sight') store.data.sightUnlocked = true;
+    else if (ability === 'glide') store.data.glideUnlocked = true;
+    else if (ability === 'scent') store.data.scentUnlocked = true;
+    else store.data.hopUnlocked = true;
+    store.save();
+    syncAbilities();
+  }
+
   function shortcutFlags() {
     return {
       soilOpen: store.data.soilOpen,
@@ -1699,7 +1714,7 @@ export function createPilot(
         maxCombo,
         kills: killsCount,
         parries: parriesCount,
-        relics: relicsFound,
+        secrets: store.data.secrets,
         motes: motesFound,
         questDone,
         modifier,
@@ -1764,9 +1779,7 @@ export function createPilot(
       addShards(foeShards[actor.kind] ?? 2);
       if (actor.kind === 'hart') hud.say('The Salt Hart settles back into the mirror.', 2.6);
       if (actor.kind === 'keeper' && !store.data.glideUnlocked) {
-        store.data.glideUnlocked = true;
-        store.save();
-        syncAbilities();
+        unlockAbility('glide');
         audio.ability();
         audio.stinger('ability');
         hud.say(`The Keeper drops a gale feather. Stand on the launch stone and press ${promptGlyph('glide')} to glide.`, 3.8);
@@ -2004,7 +2017,7 @@ export function createPilot(
               maxCombo,
               kills: killsCount,
               parries: parriesCount,
-              relics: relicsFound,
+              secrets: store.data.secrets,
               motes: motesFound,
               questDone,
               modifier,
@@ -2152,6 +2165,7 @@ export function createPilot(
     victoryRecorded = false;
     endingQueued = false;
     endingRunning = false;
+    endingShown = false;
     finalBossStarted = false;
     calmLeft = 0;
     dialogueQueue.length = 0;
@@ -2271,9 +2285,7 @@ export function createPilot(
         hud.say('The mound stays firm until the fen bell is rung.', 2.2);
         return true;
       }
-      store.data.burrowUnlocked = true;
-      store.save();
-      syncAbilities();
+      unlockAbility('burrow');
       audio.ability();
       audio.stinger('ability');
       hud.say(`The mound gives way. Hold a direction and press ${promptGlyph('burrow')} to burrow.`, 3.4);
@@ -2287,9 +2299,7 @@ export function createPilot(
       return true;
     }
     if (store.data.burrowUnlocked && !store.data.sightUnlocked && near(TENDER.x, TENDER.z, 1.45)) {
-      store.data.sightUnlocked = true;
-      store.save();
-      syncAbilities();
+      unlockAbility('sight');
       audio.ability();
       audio.stinger('ability');
       hud.say(`The root tender lends Foxfire Sight. Hold ${promptGlyph('sight')} to reveal what the garden hides.`, 3.6);
@@ -2462,37 +2472,77 @@ export function createPilot(
     return list;
   }
 
+  function collectManual(): void {
+    if (world.manual.taken) return;
+    world.manual.taken = true;
+    world.manual.mesh.visible = false;
+    audio.page();
+    addScore(50);
+    hud.showManual(true);
+    manualLeft = 9;
+    questEvent('manual');
+  }
+
+  function kindleBrazier(brazier: World['braziers'][number]): void {
+    if (brazier.lit) return;
+    brazier.lit = true;
+    brazier.flame.visible = true;
+    audio.brazier();
+    sparks.burst(brazier.x, 0.7, brazier.z, 10, '#ffd27a');
+    addScore(90);
+    const lit = litBraziers();
+    if (lit >= world.braziers.length) {
+      const pounceLearned = !store.data.pounceUnlocked;
+      unlockAbility('pounce');
+      audio.quest();
+      audio.stinger('clear');
+      if (pounceLearned) audio.stinger('ability');
+      triggerFocusPull(rig, 0, 21.05, 1.05, 0.55);
+      hud.say(`The moth lends you Foxfire Pounce. Face the water and press ${promptGlyph('pounce')}.`, 3.6);
+      hud.showCoach(
+        'pounce',
+        'Foxfire Pounce',
+        `Hold the direction you want to leap, then press ${promptGlyph('pounce')}. You sail over the blackwater. It is saved for later runs.`,
+        store.seenHint('pounce'),
+      );
+      questEvent('pounce');
+    } else {
+      hud.say(`Brazier lit (${lit}/${world.braziers.length}).`, 1.8);
+    }
+  }
+
+  function strikeFenBell(): void {
+    if (world.bell.cleared || world.bell.lock > 0 || player.state === 'dead') return;
+    world.bell.hits += 1;
+    world.bell.lock = 0.34;
+    audio.bell();
+    feel.shake(0.16);
+    sparks.ring(world.bell.x, world.bell.z, 1.6, '#ffe7a0', 0.28);
+    for (const actor of actors) {
+      if (actor.alive && actor.kind === 'lurker') {
+        actor.state = 'stunned';
+        actor.stateT = 0;
+      }
+    }
+    if (world.bell.hits >= 3) {
+      world.bell.cleared = true;
+      const heart = world.relics.find((r) => r.id === 3);
+      if (heart) heart.mesh.visible = true;
+      audio.gate();
+      audio.stinger('clear');
+      triggerFocusPull(rig, 0, 25.2, 1.1, 0.6);
+      addScore(220);
+      hud.say('The reed gate lifts. The Lantern Heart is yours to take.', 3.2);
+      questEvent('bell');
+    } else {
+      hud.say(`Fen bell ${world.bell.hits}/3. The lurkers flinch.`, 1.6);
+    }
+  }
+
   function updateFen(): boolean {
     for (const brazier of world.braziers) {
       if (brazier.lit) continue;
-      if (Math.hypot(player.x - brazier.x, player.z - brazier.z) < 1.15) {
-        brazier.lit = true;
-        brazier.flame.visible = true;
-        audio.brazier();
-        sparks.burst(brazier.x, 0.7, brazier.z, 10, '#ffd27a');
-        addScore(90);
-        const lit = litBraziers();
-        if (lit >= world.braziers.length) {
-          const pounceLearned = !store.data.pounceUnlocked;
-          store.data.pounceUnlocked = true;
-          store.save();
-          syncAbilities();
-          audio.quest();
-          audio.stinger('clear');
-          if (pounceLearned) audio.stinger('ability');
-          triggerFocusPull(rig, 0, 21.05, 1.05, 0.55);
-          hud.say(`The moth lends you Foxfire Pounce. Face the water and press ${promptGlyph('pounce')}.`, 3.6);
-          hud.showCoach(
-            'pounce',
-            'Foxfire Pounce',
-            `Hold the direction you want to leap, then press ${promptGlyph('pounce')}. You sail over the blackwater. It is saved for later runs.`,
-            store.seenHint('pounce'),
-          );
-          questEvent('pounce');
-        } else {
-          hud.say(`Brazier lit (${lit}/${world.braziers.length}).`, 1.8);
-        }
-      }
+      if (Math.hypot(player.x - brazier.x, player.z - brazier.z) < 1.15) kindleBrazier(brazier);
     }
 
     for (const mote of world.motes) {
@@ -2538,32 +2588,7 @@ export function createPilot(
 
     if (!world.bell.cleared && world.bell.lock <= 0 && player.state !== 'dead') {
       const swingNear = player.swingPulse > 0.35 && Math.hypot(player.x - world.bell.x, player.z - world.bell.z) < 2.05;
-      if (swingNear) {
-        world.bell.hits += 1;
-        world.bell.lock = 0.34;
-        audio.bell();
-        feel.shake(0.16);
-        sparks.ring(world.bell.x, world.bell.z, 1.6, '#ffe7a0', 0.28);
-        for (const actor of actors) {
-          if (actor.alive && actor.kind === 'lurker') {
-            actor.state = 'stunned';
-            actor.stateT = 0;
-          }
-        }
-        if (world.bell.hits >= 3) {
-          world.bell.cleared = true;
-          const heart = world.relics.find((r) => r.id === 3);
-          if (heart) heart.mesh.visible = true;
-          audio.gate();
-          audio.stinger('clear');
-          triggerFocusPull(rig, 0, 25.2, 1.1, 0.6);
-          addScore(220);
-          hud.say('The reed gate lifts. The Lantern Heart is yours to take.', 3.2);
-          questEvent('bell');
-        } else {
-          hud.say(`Fen bell ${world.bell.hits}/3. The lurkers flinch.`, 1.6);
-        }
-      }
+      if (swingNear) strikeFenBell();
     }
 
     if (
@@ -2576,9 +2601,7 @@ export function createPilot(
       world.keeper.thanked = true;
       questDone = true;
       const pounceLearned = !store.data.pounceUnlocked;
-      store.data.pounceUnlocked = true;
-      store.save();
-      syncAbilities();
+      unlockAbility('pounce');
       addShards(14);
       addScore(320, false);
       audio.quest();
@@ -3067,15 +3090,7 @@ export function createPilot(
         hud.say('Relic Hunt: find a secret relic before the gate will rise.', 3.2);
       }
 
-      if (!world.manual.taken && Math.hypot(player.x - world.manual.x, player.z - world.manual.z) < 0.92) {
-        world.manual.taken = true;
-        world.manual.mesh.visible = false;
-        audio.page();
-        addScore(50);
-        hud.showManual(true);
-        manualLeft = 9;
-        questEvent('manual');
-      }
+      if (!world.manual.taken && Math.hypot(player.x - world.manual.x, player.z - world.manual.z) < 0.92) collectManual();
 
       if (!world.blossom.taken && Math.hypot(player.x - world.blossom.x, player.z - world.blossom.z) < 0.88) {
         if (player.hp < player.maxHp) {
@@ -3138,10 +3153,7 @@ export function createPilot(
         if (upgrade.taken || Math.hypot(player.x - upgrade.x, player.z - upgrade.z) > 1.05) continue;
         upgrade.taken = true;
         upgrade.mesh.visible = false;
-        if (upgrade.id === 'scent') store.data.scentUnlocked = true;
-        else store.data.hopUnlocked = true;
-        store.save();
-        syncAbilities();
+        unlockAbility(upgrade.id);
         audio.ability();
         audio.stinger('ability');
         sparks.burst(upgrade.x, 0.6, upgrade.z, 14, upgrade.id === 'scent' ? '#ffe7a2' : '#d7f4ff');
@@ -3323,6 +3335,10 @@ export function createPilot(
     if (input.device === 'pad') detectedScheme = detectScheme(input.padId);
     else if (input.device === 'key') detectedScheme = 'keyboard';
     dialogue.update(realDt);
+    if (e2eHook?.skipDialogue) {
+      if (activeScreen && !endingRunning) activeScreen.press();
+      if (dialogue.isOpen()) dialogue.press();
+    }
     pumpDialogue();
     const shopWasOpen = shop.isOpen();
     const screen = activeScreen;
@@ -3553,7 +3569,7 @@ export function createPilot(
       timeSec: runTime,
       score,
       shards: store.data.shards + shardsEarned,
-      relics: relicsFound,
+      secrets: store.data.secrets,
       motes: motesFound,
       combo,
       route: player.string,
@@ -3607,6 +3623,153 @@ export function createPilot(
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) openPause();
   });
+
+  function e2eEnter(x: number, z: number): void {
+    placeAt(x, z);
+    fog.reveal(x, z, MAP_CELL * 3.2);
+    fogDirty = true;
+    updateAreaCard();
+    questEvent(`enter:${zoneAt(x, z)}`);
+  }
+
+  function e2eTeleport(where: string | { x: number; z: number }): void {
+    if (typeof where !== 'string') {
+      e2eEnter(where.x, where.z);
+      return;
+    }
+    const zone = ZONES.find((entry) => entry.id === where);
+    if (!zone) throw new Error(`Unknown E2E area: ${where}`);
+    const shrine = world.shrines.find((entry) => entry.id === where);
+    const x = shrine?.x ?? (zone.rect.minX + zone.rect.maxX) * 0.5;
+    const z = shrine ? shrine.z + 0.75 : (zone.rect.minZ + zone.rect.maxZ) * 0.5;
+    e2eEnter(x, z);
+  }
+
+  function e2eGrant(ability: string): void {
+    const allowed: readonly GrantableAbility[] = ['pounce', 'burrow', 'sight', 'glide', 'scent', 'hop'];
+    if (!allowed.includes(ability as GrantableAbility)) throw new Error(`Unknown E2E ability: ${ability}`);
+    const granted = ability as GrantableAbility;
+    if (granted === 'scent' || granted === 'hop') {
+      const pickup = world.dressing.upgrades.find((upgrade) => upgrade.id === granted);
+      if (pickup) {
+        pickup.taken = true;
+        pickup.mesh.visible = false;
+      }
+    }
+    unlockAbility(granted);
+    audio.ability();
+    audio.stinger('ability');
+    if (granted !== 'scent' && granted !== 'hop') questEvent(granted);
+  }
+
+  function e2eDefeatAll(): void {
+    const area = zoneAt(player.x, player.z);
+    const pending = actors.filter((actor) => actor.alive && zoneAt(actor.x, actor.z) === area);
+    const spawned: Actor[] = [];
+    let bossDead = false;
+    for (let index = 0; index < pending.length; index++) {
+      const actor = pending[index];
+      for (let attempt = 0; actor.alive && attempt < 6; attempt++) {
+        actor.state = 'recover';
+        const result = applyDamageToActor(
+          actor,
+          Math.max(1, actor.maxHp * 4 + 1000),
+          0,
+          0,
+          actors,
+          spawned,
+          scene,
+          selected,
+          hooks,
+          atmo,
+        );
+        bossDead ||= result.bossDead;
+      }
+      if (actor.alive) throw new Error(`E2E could not defeat ${actor.kind}`);
+      for (const child of spawned) {
+        scaleActor(child);
+        actors.push(child);
+        if (zoneAt(child.x, child.z) === area) pending.push(child);
+      }
+      spawned.length = 0;
+    }
+    if (bossDead && !won) {
+      won = true;
+      audio.win();
+      sparks.ring(world.bossSpawn.x, world.bossSpawn.z, 5.5, '#ffe894', 0.65);
+      finishRun(true);
+    }
+  }
+
+  function e2eAutoStep(): { before: number; after: number } {
+    const before = store.data.questStep;
+    const quest = currentStep(before);
+    if (!quest) return { before, after: before };
+    e2eEnter(quest.target.x, quest.target.z);
+    if (quest.done === 'manual') {
+      collectManual();
+    } else if (quest.done === 'pounce') {
+      for (const brazier of world.braziers) {
+        e2eEnter(brazier.x, brazier.z);
+        kindleBrazier(brazier);
+      }
+    } else if (quest.done === 'bell') {
+      for (let hit = 0; hit < 3; hit++) {
+        world.bell.lock = 0;
+        strikeFenBell();
+      }
+    } else if (quest.done === 'burrow' || quest.done === 'sight') {
+      tryInteract();
+    } else if (quest.done === 'keeper' || quest.done === 'boss') {
+      e2eDefeatAll();
+    } else if (quest.done === 'glide') {
+      e2eGrant('glide');
+    }
+    return { before, after: store.data.questStep };
+  }
+
+  function e2eState() {
+    const area = zoneAt(player.x, player.z);
+    const quest = currentStep(store.data.questStep);
+    let enemiesAlive = 0;
+    for (const actor of actors) if (actor.alive && zoneAt(actor.x, actor.z) === area) enemiesAlive++;
+    return {
+      mode,
+      area,
+      questIndex: store.data.questStep,
+      questId: quest?.id ?? null,
+      questsDone: store.data.questStep,
+      hp: player.hp,
+      maxHp: player.maxHp,
+      verbs: upgradeIds(),
+      abilities: upgradeIds(),
+      bossesDefeated: ['keeper', 'hart', 'boss'].filter((kind) => (runStats.killsByKind[kind] ?? 0) > 0),
+      ended: endingShown,
+      enemiesAlive,
+    };
+  }
+
+  const e2eHook = new URLSearchParams(location.search).get('e2e') === '1'
+    ? {
+        skipDialogue: false,
+        state() {
+          return e2eState();
+        },
+        teleport(where: string | { x: number; z: number }) {
+          e2eTeleport(where);
+        },
+        grant(ability: string) {
+          e2eGrant(ability);
+        },
+        defeatAll() {
+          e2eDefeatAll();
+        },
+        autoStep() {
+          return e2eAutoStep();
+        },
+      }
+    : null;
+  if (e2eHook) (window as unknown as Record<string, unknown>).__lfE2E = e2eHook;
 
   // Initial setup
   rebuildShopBoons();

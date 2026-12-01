@@ -1,3 +1,5 @@
+import { inHopCrack } from './content.ts';
+
 export interface AABB {
   minX: number;
   maxX: number;
@@ -40,6 +42,24 @@ export function slide(
 ): { x: number; z: number } {
   if (!hits(x + dx, z, r, walls, circles)) x += dx;
   if (!hits(x, z + dz, r, walls, circles)) z += dz;
+  return { x, z };
+}
+
+export function foeHits(x: number, z: number, r: number, walls: readonly AABB[], circles: readonly Circle[]): boolean {
+  return inHopCrack(x, z) || hits(x, z, r, walls, circles);
+}
+
+export function foeSlide(
+  x: number,
+  z: number,
+  r: number,
+  dx: number,
+  dz: number,
+  walls: readonly AABB[],
+  circles: readonly Circle[],
+): { x: number; z: number } {
+  if (!foeHits(x + dx, z, r, walls, circles)) x += dx;
+  if (!foeHits(x, z + dz, r, walls, circles)) z += dz;
   return { x, z };
 }
 

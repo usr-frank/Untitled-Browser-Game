@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { UniformNode } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { lineBlocked, slide } from './collision';
+import { foeSlide as slide, lineBlocked } from './collision';
 import { foeSpec, type FoeSpec } from './bestiary';
 import { CONTENT_KINDS, type ContentKind } from './content';
 import type { NewFoeContext } from './foes2';

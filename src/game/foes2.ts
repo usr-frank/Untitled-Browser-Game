@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { UniformNode } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { hits, lineBlocked, slide, type AABB, type Circle } from './collision';
+import { foeSlide as slide, hits, lineBlocked, type AABB, type Circle } from './collision';
 import { foeSpec, type FoeSpec } from './bestiary';
 import { emissiveCrystalMaterial, ringMaterial, shade, toonMaterial } from '../render/materials';
 import type { AtmosphereUniforms } from '../render/moods';
@@ -574,8 +574,9 @@ function updateStag(actor: Actor, dt: number, ctx: NewFoeContext): boolean {
       ctx.hooks.sparks(actor.x, 0.85, actor.z, 12, '#ffe27a');
       return false;
     }
-    actor.x = nextX;
-    actor.z = nextZ;
+    const moved = slide(actor.x, actor.z, actor.r * 0.85, stepX, stepZ, ctx.walls, ctx.blocks);
+    actor.x = moved.x;
+    actor.z = moved.z;
     let hit = false;
     if (!actor.struck && Math.hypot(ctx.player.x - actor.x, ctx.player.z - actor.z) < actor.r + 0.48) {
       hit = ctx.strike(actor, ctx.player, ctx.blocking, 1, ctx.hooks, ctx.iFrameMul);

@@ -6,7 +6,6 @@ import {
   BLESSINGS,
   MODIFIERS,
   MOTE_GOAL,
-  RELIC_GOAL,
   type BlessingId,
   type PlayerSettings,
   type ProgressionStore,
@@ -18,6 +17,7 @@ import type { NavDir } from '../input';
 import type { QuestStep } from './quests';
 import type { CodexSave } from './storyflow';
 import type { Rect } from './mapfog';
+import { countSecrets, SECRET_TOTAL } from './achievements';
 
 type AudioSettings = PlayerSettings & { musicVolume?: number; sfxVolume?: number };
 
@@ -59,7 +59,7 @@ export interface RecapData {
   maxCombo: number;
   kills: number;
   parries: number;
-  relics: number;
+  secrets: readonly string[];
   motes: number;
   questDone: boolean;
   modifier: RunModifier;
@@ -660,7 +660,7 @@ export class Hud {
     timeSec: number;
     score: number;
     shards: number;
-    relics: number;
+    secrets: readonly string[];
     motes: number;
     combo: number;
     route: string;
@@ -676,7 +676,7 @@ export class Hud {
     this.timerPill.classList.toggle('late', opts.rushLate);
     this.scorePill.textContent = `${opts.score} pts`;
     this.shardPill.textContent = `✦ ${opts.shards}`;
-    this.relicPill.textContent = `◈ ${opts.relics}/${RELIC_GOAL}`;
+    this.relicPill.textContent = `◈ ${countSecrets(opts.secrets)}/${SECRET_TOTAL}`;
     this.motePill.textContent = `dew ${opts.motes}/${MOTE_GOAL}`;
     const route = opts.route.length >= 2 ? ` ${opts.route}` : ' COMBO';
     this.comboPill.hidden = opts.combo <= 1 && opts.route.length < 2;
@@ -1083,7 +1083,7 @@ export class Hud {
       <div class="stat-box"><div class="stat-val">${formatTime(recap.timeSec)}</div><div class="stat-lbl">Time</div></div>
       <div class="stat-box"><div class="stat-val">${recap.score}</div><div class="stat-lbl">Score</div></div>
       <div class="stat-box"><div class="stat-val">x${recap.maxCombo}</div><div class="stat-lbl">Max Combo</div></div>
-      <div class="stat-box"><div class="stat-val">${recap.relics}/${RELIC_GOAL}</div><div class="stat-lbl">Relics</div></div>
+      <div class="stat-box"><div class="stat-val">${countSecrets(recap.secrets)}/${SECRET_TOTAL}</div><div class="stat-lbl">Secrets</div></div>
       <div class="stat-box"><div class="stat-val">${recap.motes}/${MOTE_GOAL}</div><div class="stat-lbl">Dew</div></div>
       <div class="stat-box"><div class="stat-val">${Math.round(recap.completion * 100)}%</div><div class="stat-lbl">Run</div></div>
       <div class="stat-box"><div class="stat-val">${Math.round(recap.mapPct * 100)}%</div><div class="stat-lbl">Map</div></div>

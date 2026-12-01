@@ -24,8 +24,19 @@ export type Achievement = {
 };
 
 export const LORE_TOTAL = 16;
-export const SECRET_TOTAL = 5;
+// court, fen, gale, orchard, burrows, mire, cliffs, hollow, bellmead, saltglass, hush
+export const SECRET_TOTAL = 11;
 export const AREA_TOTAL = 14;
+
+export function countSecrets(ids: readonly string[]): number {
+  let count = 0;
+  for (let index = 0; index < ids.length; index++) {
+    const id = ids[index];
+    if (id !== 'court-cache' && !id.startsWith('relic-')) continue;
+    if (ids.indexOf(id) === index) count++;
+  }
+  return count;
+}
 export const SPEEDRUN_SECONDS = 30 * 60;
 export const LIGHT_DAMAGE_LIMIT = 40;
 

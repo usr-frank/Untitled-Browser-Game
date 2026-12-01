@@ -32,7 +32,7 @@ export const CONTENT_ZONE_DEFS: readonly ZoneDef[] = [
     name: 'Hush Grove',
     rect: { minX: -35.2, maxX: -20.6, minZ: -18.5, maxZ: -3.2 },
     landmark: 'A moss mound hides an optional grove behind the orchard burrow.',
-    needs: ['burrow'],
+    needs: ['pounce', 'burrow'],
     size: 'normal',
     secret: { x: -32.6, z: -16 },
     mood: 'dusk',
@@ -55,6 +55,7 @@ export const PALETTES: Record<string, ContentPalette> = {
 export const CONTENT_GATES = [
   { zone: 'bellmead', kind: 'water' as const, x: 0, z: 28.2, r: 1.12 },
   { zone: 'saltglass', kind: 'veil' as const, x: 32, z: 23.2, r: 1.08 },
+  { zone: 'hush', kind: 'water' as const, x: -20, z: 2.8, r: 1.18 },
   { zone: 'hush', kind: 'soil' as const, x: -28, z: -3.2, r: 0.9 },
 ];
 
@@ -123,6 +124,16 @@ export const UPGRADES = [
 ];
 
 export const HOP_CRACKS = [{ x: 30.2, z: 34.2, r: 1.12 }];
+
+export function inHopCrack(x: number, z: number): boolean {
+  for (const crack of HOP_CRACKS) {
+    const dx = x - crack.x;
+    const dz = z - crack.z;
+    if (dx * dx + dz * dz <= crack.r * crack.r) return true;
+  }
+  return false;
+}
+
 export const HOP_PADS = [
   { x: 30.2, z: 32.35 },
   { x: 30.2, z: 36.05 },

@@ -142,7 +142,7 @@ One row per pass, newest on top.
 
 | Date | Who | What changed |
 |---|---|---|
-| 2026-12-01 | Claude, for usr-frank | Review fixes on `main`: Pages/OIDC rights moved to the deploy job only, pilot installs use `--ignore-scripts`; rooms and enemies are disposed on restart; render uses the real frame delta; sparks are CPU-simulated (fixes a buffer overwrite). AGENTS.md and README now say `main` holds Pilot E; three Open questions added. No spec decisions locked. |
+| 2026-12-01 | Claude, for usr-frank | Review fixes on `main`: rooms and enemies are disposed on restart; render uses the real frame delta; sparks are CPU-simulated (fixes a buffer overwrite). AGENTS.md and README now say `main` holds Pilot E; three Open questions added. No spec decisions locked. |
 | 2026-11-30 | Cursor, for Kyle | Pilot E, second pass: seeded rooms, relics, a browser purse, and TSL lighting / bloom / particles. Still a proposal; no spec decisions locked. Notes in docs/pilots/pixel-knight.md. |
 | 2026-11-30 | Cursor, for Kyle | Pilot E proposal: Pixel Knight 2.5D (docs/pilots/pixel-knight.md). Sprites-in-3D slice on branch `pilot/pixel-knight`; no spec decisions locked. |
 | 2026-11-30 | Cursor, for Kyle | Pages workflow also publishes each remote `pilot/*` branch at `/pilots/<slug>/`, plus a `/pilots/` index. Main's root deploy is unchanged. No design content changed |

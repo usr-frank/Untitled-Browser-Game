@@ -22,6 +22,7 @@ import { loadBank } from './assets';
 import { AudioBus } from './audio';
 import { SPRITE_LIGHTS, createBillboard, decayFlash, facingPose, lookYaw, type SpriteRig } from './billboard';
 import { box, type AABB } from './collision';
+import { disposeTree } from './dispose';
 import { makeEnemy, strikeEnemy, updateEnemy, type Enemy, type Kind } from './enemy';
 import type { Hud } from './hud';
 import { Input } from './input';
@@ -46,7 +47,7 @@ export type Game = {
   backend: 'WebGPU' | 'WebGL2';
 };
 
-type Shot = { x: number; z: number; vx: number; vz: number; life: number; dmg: number; magic: boolean };
+type Shot = { x: number; z: number; vx: number; vz: number; life: number; dmg: number; magic: boolean; trail: number };
 type Live = { built: BuiltRoom; enemies: Enemy[]; opened: boolean; clearing: number };
 
 export async function createGame(hud: Hud): Promise<Game> {
@@ -119,7 +120,8 @@ export async function createGame(hud: Hud): Promise<Game> {
   const slash = createPool(bank.slash, 4, 1.5, 1.5, 6, 'center');
   const dust = createPool(bank.dust, 4, 1.1, 1.1, 8, 'feet');
   const impact = createPool(bank.impact, 4, 1.3, 1.3, 6, 'center');
-  for (const book of [...slash, ...dust, ...impact]) scene.add(book.mesh);
+  const flipbooks = [...slash, ...dust, ...impact];
+  for (const book of flipbooks) scene.add(book.mesh);
 
   let meta = loadMeta();
   let plan: RunPlan | null = null;
@@ -214,6 +216,9 @@ export async function createGame(hud: Hud): Promise<Game> {
       scene.remove(enemy.rig.mesh);
       scene.remove(enemy.lane);
       scene.remove(enemy.ring);
+      disposeTree(enemy.rig.mesh);
+      disposeTree(enemy.lane);
+      disposeTree(enemy.ring);
     }
     live.enemies = [];
   };
@@ -267,6 +272,7 @@ export async function createGame(hud: Hud): Promise<Game> {
     for (const live of rooms) {
       dropEnemies(live);
       scene.remove(live.built.group);
+      disposeTree(live.built.group);
     }
     rooms = [];
     shots.length = 0;
@@ -447,7 +453,6 @@ export async function createGame(hud: Hud): Promise<Game> {
       bloomOn = !bloomOn;
       post.setBloom(bloomOn);
     }
-    if (edges.particles) particles.setCompute(!particles.usingCompute());
     if (edges.restart && mode !== 'title') {
       beginRun(false);
       input.endFrame();
@@ -531,6 +536,7 @@ export async function createGame(hud: Hud): Promise<Game> {
           life: 1.5,
           dmg: 1,
           magic: enemy.kind === 'wisp',
+          trail: 0,
         });
       }
       if (enemy.cue === 'impact') {
@@ -582,7 +588,11 @@ export async function createGame(hud: Hud): Promise<Game> {
       shot.life -= dt;
       shot.x += shot.vx * dt;
       shot.z += shot.vz * dt;
-      burstAt(shot.x, shot.z, shot.magic ? 0.45 : 0.55, shot.magic ? 0.9 : 1, shot.magic ? 1 : 0.35, 1, 0.4);
+      shot.trail -= dt;
+      if (shot.trail <= 0) {
+        shot.trail = 0.05;
+        burstAt(shot.x, shot.z, shot.magic ? 0.45 : 0.55, shot.magic ? 0.9 : 1, shot.magic ? 1 : 0.35, 1, 0.4);
+      }
       if (Math.hypot(shot.x - player.x, shot.z - player.z) < player.r + 0.28) {
         shot.life = 0;
         const dx = player.x - shot.x || 0.01;
@@ -659,29 +669,31 @@ export async function createGame(hud: Hud): Promise<Game> {
     nextRoom();
   };
 
-  const render = () => {
+  /** `dt` is the real (clamped) frame time in seconds, so effects last the same on 30, 60 and 144 Hz. */
+  const render = (dt: number) => {
     const live = rooms[index];
-    trauma = Math.max(0, trauma - 1.65 * (1 / 60));
+    trauma = Math.max(0, trauma - 1.65 * dt);
     const mag = trauma * trauma * shakeScale;
     const shakeX = Math.sin(performance.now() * 0.07) * mag * 0.35;
     const shakeZ = Math.cos(performance.now() * 0.06) * mag * 0.35;
     const focusX = player.x + player.facingX * 0.4;
     const focusZ = player.z + player.facingZ * 0.4;
-    camX = MathUtils.damp(camX, focusX, TUNE.camDamp, 1 / 60);
-    camZ = MathUtils.damp(camZ, focusZ, TUNE.camDamp, 1 / 60);
+    camX = MathUtils.damp(camX, focusX, TUNE.camDamp, dt);
+    camZ = MathUtils.damp(camZ, focusZ, TUNE.camDamp, dt);
     camera.position.set(camX + shakeX, TUNE.camHeight, camZ + TUNE.camBack + shakeZ);
     camera.lookAt(camX, TUNE.camPitchLook, camZ);
     sun.position.set(camX + 6, 14, camZ + 4);
     sun.target.position.set(camX, 0, camZ);
     pose(playerRig, player.x, player.z, false);
     playerRig.mesh.position.set(player.x, 0, player.z);
-    decayFlash(playerRig, 1 / 60);
+    decayFlash(playerRig, dt);
     if (live) {
       for (const enemy of live.enemies) {
         pose(enemy.rig, enemy.x, enemy.z, true);
-        decayFlash(enemy.rig, 1 / 60);
+        decayFlash(enemy.rig, dt);
         if (!enemy.alive) {
-          enemy.rig.dissolve.value = Math.min(1.2, enemy.rig.dissolve.value + 0.02);
+          // 1.2 per second matches the old +0.02 per frame at 60 fps.
+          enemy.rig.dissolve.value = Math.min(1.2, enemy.rig.dissolve.value + 1.2 * dt);
           if (enemy.rig.dissolve.value > 1) enemy.rig.mesh.visible = false;
         }
         enemy.rig.mesh.position.set(enemy.x, 0, enemy.z);
@@ -694,11 +706,10 @@ export async function createGame(hud: Hud): Promise<Game> {
         pose(live.built.chestOpen, live.built.chestOpen.mesh.position.x, live.built.chestOpen.mesh.position.z, true);
       }
     }
-    updateFlipbooks([...slash, ...dust, ...impact], 1 / 60, camera.position.x, camera.position.z);
-    particles.update(renderer, 1 / 60);
+    updateFlipbooks(flipbooks, dt, camera.position.x, camera.position.z);
+    particles.update(dt);
     paintHud();
-    const note = particles.usingCompute() ? '' : ' · particles CPU';
-    hud.backend(`${backend}${bloomOn ? '' : ' · bloom off'}${note}`);
+    hud.backend(`${backend}${bloomOn ? '' : ' · bloom off'}`);
     try {
       post.pipeline.render();
     } catch (err) {
@@ -723,7 +734,7 @@ export async function createGame(hud: Hud): Promise<Game> {
       acc -= TUNE.step;
       steps += 1;
     }
-    render();
+    render(frame);
   });
 
   window.addEventListener('resize', () => {
@@ -792,7 +803,6 @@ export async function createGame(hud: Hud): Promise<Game> {
         crate: rooms[index]?.built.crate ? { x: rooms[index]!.built.crate!.x, z: rooms[index]!.built.crate!.z } : null,
         plate: rooms[index]?.built.plate ? { x: rooms[index]!.built.plate!.x, z: rooms[index]!.built.plate!.z } : null,
         bloom: bloomOn,
-        compute: particles.usingCompute(),
       }),
     };
     (window as unknown as { __pk: typeof dev }).__pk = dev;

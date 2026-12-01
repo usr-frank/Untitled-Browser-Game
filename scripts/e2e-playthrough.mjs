@@ -96,6 +96,7 @@ try {
   if (pageErrors.length > 0 || consoleErrors.length > 0) {
     throw new Error(`Browser errors: ${[...pageErrors, ...consoleErrors].join(' | ')}`);
   }
+  console.log(JSON.stringify({ type: 'done', ended, questIndex: finalState.questIndex, area: finalState.area }));
 } catch (error) {
   console.error(JSON.stringify({
     type: 'error',

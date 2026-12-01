@@ -216,3 +216,11 @@ Kimi bees for Kyle (t109u). Not a SPEC lock.
 - **Map.** A minimap in the corner with fog-of-war that clears as you explore, plus markers for the objective, the merchant, shrines, and found lore. Tab opens the full map. It sits clear of the top bars, and the side panels hide behind it. You can drop up to 8 pins of your own. From a lit shrine, the full map lists the other lit shrines for fast travel. Fast travel is refused during a fight.
 - **Quality of life.** Optional floating damage numbers for hits, crits, heals, and damage taken. Key and button prompts follow the last device used, or the glyph style you pick. Autosave runs on zone changes, quest beats, purchases, and arena clears, with a small save badge. The intro, ending, and credits skip on a 1-second hold with a progress ring.
 - **Checks.** Headless only: strict tsc, `node --test` (85 pass), a vite build at the pilot base, and a Playwright smoke of the pause menu, settings menu, full map, and journal with no page errors. One coordinator fix on top of the bee patch: the full map was squeezed into a thin strip by the side panels.
+
+## 14. Wave 5: fixes and an end-to-end playthrough (2026-12-01, still a proposal)
+
+Kimi bees for Kyle. Not a SPEC lock.
+
+- **Fixes.** The secrets total now counts the three new relics, so "find 5 secrets" no longer finishes early. Hush Grove is no longer listed as reachable from the burrow alone; it needs the pounce ability as well. Enemies are blocked at the glass crack that only the fox should hop. The results screen reports secrets, not relics, and a second ending can no longer be queued after a restart.
+- **E2E script.** `scripts/e2e-playthrough.mjs <url>` loads the build with `?e2e=1`, starts a fresh run and drives every quest step to the ending, visiting Bellmeadow, Saltglass Reach and Hush Grove on the way. Run it against `vite preview --base <pilot path>` with `PLAYWRIGHT_FROM` and `CHROME_PATH` set. The hook only exists with `?e2e=1`.
+- **Checks.** Headless only: strict tsc, `node --test` (89 pass), a vite build at the pilot base, and the E2E playthrough, which reaches the ending with no page errors. The hook teleports and calls quest actions directly, so it proves the quest chain is wired, not that it is comfortable to play by hand.

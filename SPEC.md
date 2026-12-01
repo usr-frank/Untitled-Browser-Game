@@ -128,6 +128,9 @@ Tick a question once it's answered and the answer is written into its section.
 - [ ] Art style: low-poly, voxel, toon-shaded, or sprites in 3D?
 - [ ] How long is a play session, and how long is the whole game?
 - [ ] What's the target date for a playable prototype?
+- [ ] [Claude] Is Pilot E (pixel sprites in 3D, seeded roguelite run, CRT look; currently on `main`) the new baseline, or is the greybox Phase 0 plan still the target? Pilots A–D on `pilot/*` branches are alternatives.
+- [ ] [Claude] Progression: Pilot E uses short roguelite runs with relics and a browser-stored meta purse. Keep that, or hand-built world with ability gating?
+- [ ] [Claude] Rendering: Pilot E uses `three/webgpu` + TSL (WebGPU with a WebGL2 fallback). Keep that, or fall back to the plain WebGL renderer for wider browser support?
 
 **Parking lot** (wild ideas, not committed; nothing gets deleted from here, only promoted)
 
@@ -139,6 +142,7 @@ One row per pass, newest on top.
 
 | Date | Who | What changed |
 |---|---|---|
+| 2026-12-01 | Claude, for usr-frank | Review fixes on `main`: Pages/OIDC rights moved to the deploy job only, pilot installs use `--ignore-scripts`; rooms and enemies are disposed on restart; render uses the real frame delta; sparks are CPU-simulated (fixes a buffer overwrite). AGENTS.md and README now say `main` holds Pilot E; three Open questions added. No spec decisions locked. |
 | 2026-11-30 | Cursor, for Kyle | Pilot E, second pass: seeded rooms, relics, a browser purse, and TSL lighting / bloom / particles. Still a proposal; no spec decisions locked. Notes in docs/pilots/pixel-knight.md. |
 | 2026-11-30 | Cursor, for Kyle | Pilot E proposal: Pixel Knight 2.5D (docs/pilots/pixel-knight.md). Sprites-in-3D slice on branch `pilot/pixel-knight`; no spec decisions locked. |
 | 2026-11-30 | Cursor, for Kyle | Pages workflow also publishes each remote `pilot/*` branch at `/pilots/<slug>/`, plus a `/pilots/` index. Main's root deploy is unchanged. No design content changed |

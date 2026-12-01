@@ -20,17 +20,18 @@ Stack: three.js + TypeScript (strict) + Vite, deployed to GitHub Pages. These ar
 
 ## Current status (2026-11-30)
 
-This branch (`pilot/pixel-knight`) is **Pilot E, a proposal**, not a replacement for the Phase 0 plan on `main`. Read [docs/pilots/pixel-knight.md](docs/pilots/pixel-knight.md). Nothing in SPEC.md is locked by this pilot except the changelog rows that point at it.
+`main` currently contains **Pilot E, Pixel Knight 2.5D**, merged as a proposal (PR #3). The old Phase 0 greybox is no longer on `main`. Read [docs/pilots/pixel-knight.md](docs/pilots/pixel-knight.md). Whether Pilot E becomes the real baseline is an **open question** in SPEC.md; nothing in SPEC.md is locked by it except the changelog rows that point at it. Don't treat pixel sprites, the roguelite run or the CRT look as decided.
 
-`main` is live at https://usr-frank.github.io/Untitled-Browser-Game/ . The Pages workflow also builds every remote `pilot/*` branch into `/pilots/<slug>/` (this one: `/pilots/pixel-knight/`) on a push to `main`, `workflow_dispatch`, or every 6 hours. A pilot that fails `npm run build` is skipped. Stay subpath-safe: Vite `base` is overridden with `--base`, and asset URLs go through `import.meta.env.BASE_URL` or relative paths.
+`main` is live at https://usr-frank.github.io/Untitled-Browser-Game/ . The Pages workflow also builds every remote `pilot/*` branch into `/pilots/<slug>/` on a push to `main`, `workflow_dispatch`, or every 6 hours. A pilot that fails `npm run build` is skipped. Stay subpath-safe: Vite `base` is overridden with `--base`, and asset URLs go through `import.meta.env.BASE_URL` or relative paths. The build job runs pilot code, so it has a read-only token and installs with `npm ci --ignore-scripts`; only the deploy job has Pages and OIDC rights. Keep it that way, and every pilot needs a `package-lock.json`.
 
-Done on this branch:
-- three.js pinned to 0.187.0. `npm run build` passes.
-- Seeded six-room run: combat, puzzle, treasure, shop, elite, boss; relics with a few named pairs; embers and a `localStorage` purse; score and a run summary. Sprites take torch light, an outline, and a dissolve. Bloom and compute particles have toggles and a WebGL2 path. See the pilot doc. The greybox on `main` is still the baseline.
+What `main` has:
+- three.js pinned to 0.187.0 (`three/webgpu` + TSL, WebGPU with a WebGL2 fallback). `npm run build` passes.
+- Seeded six-room run: combat, puzzle, treasure, shop, elite, boss; relics with a few named pairs; embers and a `localStorage` purse; score and a run summary. Sprites take torch light, an outline, and a dissolve. Bloom has a toggle. Sparks are simulated on the CPU (one source of truth) and uploaded each frame.
+- Rooms and enemies free their geometry and materials when removed (`src/dispose.ts`). Textures are shared and never disposed. Time-based visuals use the real frame delta, gameplay uses the fixed step.
 
 ## Next up
 
-Keep this pilot a proposal. The run is playable; a human playtest is the gate, especially elite and boss feel, relic numbers, and whether the CRT grade should stay this mild. Do not decide the team's stack or art style from this branch. If the proposal is dropped, `main` stays on the Phase 0 greybox plan.
+A human playtest is the gate, especially elite and boss feel, relic numbers, and whether the CRT grade should stay this mild. Do not decide the team's stack or art style on the team's behalf. The pilots on other `pilot/*` branches (A–D) are alternatives; the owner picks. Known open issues from the 2026-12-01 review: build rooms lazily and share geometry/materials, guard `localStorage` writes, shop buys more than one item per press, the Magnet Ring relic has no effect, point-light shadows are costly.
 
 Modules live under `src/` (`game.ts`, `rooms.ts`, `player.ts`, `enemy.ts`, `relics.ts`, `billboard.ts`, `post.ts`, `particles.ts`, and the rest). Keep new work in modules.
 

@@ -19,7 +19,7 @@ npm run preview   # serve the production build locally
 
 Controls (placeholder on `main`): WASD or arrow keys to move.
 
-This branch is **Pilot E, a proposal**: [Pixel Knight 2.5D](docs/pilots/pixel-knight.md). It does not decide the game. Controls for the slice are in that doc.
+`main` currently holds **Pilot E, a proposal**: [Pixel Knight 2.5D](docs/pilots/pixel-knight.md). It does not decide the game. Controls for the slice are in that doc.
 
 ## Layout
 

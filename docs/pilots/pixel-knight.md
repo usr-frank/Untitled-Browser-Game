@@ -22,7 +22,7 @@ The pattern this pilot copies: a run of about ten minutes, a shareable daily see
 - `RenderPipeline` (the r187 name). `pixelationPass`, then CRT nodes (`barrelUV`, `barrelMask`, `scanlines`, `vignette`) plus a hand-sampled horizontal bleed. `retroPass` is still avoided: it replaces materials and would drop the sprite graph.
 - `bloom()` from `BloomNode.js`, added on the pixel texture after the barrel sample. Key **B** sets the amount to zero. Default is on, threshold high, so loot and magic bloom and the knight does not.
 - Sprite lighting is in the billboard color node: a fake normal from the quad, yaw-rotated with the same yaw as `positionNode`, four point-light uniforms, a fill, and a rim from `cameraPosition`. An outline is four extra atlas taps. A dissolve uniform eats the alpha-test so the shadow shrinks on death. Hit flash is the same uniform as round 1.
-- GPU particles use `instancedArray` and `Fn(() => …).compute()`. If `renderer.compute` throws, the same buffers step on the CPU. Key **C** toggles that path. The HUD notes a CPU fallback.
+- Particles: `instancedArray` storage buffers read as attributes, simulated on the CPU and re-uploaded each frame (a GPU compute kernel plus CPU burst writes used to overwrite each other; see the 2026-12-01 changelog row).
 - Biome tint is a vec3 multiplied in every grade, so crypt / garden / forge shift the palette without rebuilding the pipeline. Two torch `PointLight`s per room cast shadows (256²). The sun shadow stays.
 
 ## The run
@@ -57,7 +57,6 @@ Relics write `feelBonus` in `src/tune.ts`. Named pairs: Cinder (edge + candle), 
 | E, Enter, or Y | Buy at a stall, or take the first relic card. |
 | P | Picture: Pixel + CRT, Pixel, Clean. |
 | B | Bloom on or off. |
-| C | Compute particles, or the CPU fallback. |
 | G | Softer shake. |
 | R, or Start | New run. |
 | D on the title | Daily seed. |
@@ -95,7 +94,7 @@ SPEC stays unlocked.
 - The fake sprite normal is a lighting trick, not a painted normal map. Four lamps, then it clamps so a torch cannot blow the knight out.
 - Bloom is mild. A lower threshold turned the knight into a blob on the WebGL2 fallback, so magic and loot carry the glow and the knight stays under the cutoff.
 - The CRT barrel is still small. A strong barrel made the room unreadable.
-- Compute particles worked on the WebGL2 fallback here (transform feedback, no CPU note in the HUD). They were not timed on a discrete GPU. If `compute` throws, the HUD says `particles CPU`.
+- Particles were CPU-simulated from 2026-12-01; the earlier compute path is gone.
 - This browser had no WebGPU adapter. The played path is the **WebGL2 fallback**. `?gl=1` also boots.
 - Crates are one-axis puzzle pushes, not a physics solver.
 - Audio is still synthesized. The pack has no audio.

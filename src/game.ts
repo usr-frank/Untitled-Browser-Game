@@ -655,7 +655,6 @@ export async function createGame(hud: Hud): Promise<Game> {
         else openOffer();
       }
     }
-    if (!player.alive) player.stateT += dt;
     input.endFrame();
   };
 

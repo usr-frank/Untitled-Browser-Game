@@ -26,7 +26,7 @@ import { disposeTree } from './dispose';
 import { makeEnemy, strikeEnemy, updateEnemy, type Enemy, type Kind } from './enemy';
 import type { Hud } from './hud';
 import { Input } from './input';
-import { bankEmbers, buyUnlock, loadMeta, type UnlockId } from './meta';
+import { bankEmbers, buyUnlock, loadMeta, type Meta, type UnlockId } from './meta';
 import { createParticles } from './particles';
 import { createPlayer, hurtPlayer, placePlayer, updatePlayer, coneHit, type Buffers } from './player';
 import { createPost, GRADE_LABEL, type Grade } from './post';
@@ -144,7 +144,7 @@ export async function createGame(hud: Hud): Promise<Game> {
   let camX = 0;
   let camZ = 6;
   let summarized = false;
-  let metaStamp = '';
+  let metaShown: Meta | null = null;
   const shots: Shot[] = [];
   const buffers: Buffers = { attack: 0, dodge: 0, spin: 0 };
   const groundAim = (): { x: number; z: number } | null => {
@@ -175,9 +175,9 @@ export async function createGame(hud: Hud): Promise<Game> {
     hud.relics(owned.map((id) => relicById(id).name), synergyNames(owned));
     const live = rooms[index];
     hud.room(live ? `${index + 1}/${rooms.length} ${live.built.plan.kind} · ${live.built.biome.id}` : '—');
-    const stamp = JSON.stringify(meta);
-    if (stamp !== metaStamp) {
-      metaStamp = stamp;
+    // meta is replaced (never mutated) on change, so a reference check is enough.
+    if (meta !== metaShown) {
+      metaShown = meta;
       hud.meta(meta);
     }
     const boss = live?.enemies.find((enemy) => enemy.kind === 'boss' && enemy.alive);

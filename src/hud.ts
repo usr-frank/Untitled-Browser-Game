@@ -23,6 +23,19 @@ export type Hud = {
 };
 
 export function bindHud(): Hud {
+  /** Skip DOM writes when the text is unchanged (paintHud runs every frame). */
+  const shown = new WeakMap<HTMLElement, string>();
+  const setText = (el: HTMLElement, text: string) => {
+    if (shown.get(el) === text) return;
+    shown.set(el, text);
+    el.textContent = text;
+  };
+  let bossWidth = '';
+  const setStyleWidth = (w: string) => {
+    if (w === bossWidth) return;
+    bossWidth = w;
+    bossFill.style.width = w;
+  };
   const pips = document.getElementById('pips')!;
   const marks: HTMLElement[] = [];
   const ensure = (count: number) => {
@@ -59,10 +72,10 @@ export function bindHud(): Hud {
     },
     boss: (current, max, show) => {
       boss.hidden = !show;
-      bossFill.style.width = `${Math.max(0, (current / Math.max(1, max)) * 100)}%`;
+      setStyleWidth(`${Math.max(0, (current / Math.max(1, max)) * 100)}%`);
     },
     objective: (text) => {
-      objective.textContent = text;
+      setText(objective, text);
     },
     banner: (text, show) => {
       banner.hidden = !show;
@@ -72,26 +85,26 @@ export function bindHud(): Hud {
       title.hidden = !show;
     },
     ready: (text) => {
-      ready.textContent = text;
+      setText(ready, text);
     },
     grade: (text) => {
-      grade.textContent = text;
+      setText(grade, text);
     },
     backend: (text) => {
-      backend.textContent = text;
+      setText(backend, text);
     },
     embers: (n) => {
-      embers.textContent = `${n} embers`;
+      setText(embers, `${n} embers`);
     },
     score: (n, combo) => {
       const mult = (1 + combo * 0.1).toFixed(1);
-      score.textContent = combo > 0 ? `${n}  x${mult}` : `${n}`;
+      setText(score, combo > 0 ? `${n}  x${mult}` : `${n}`);
     },
     relics: (names, synergies) => {
-      relicRow.textContent = names.length ? `${names.join(' · ')}${synergies.length ? `  [${synergies.join(', ')}]` : ''}` : '';
+      setText(relicRow, names.length ? `${names.join(' · ')}${synergies.length ? `  [${synergies.join(', ')}]` : ''}` : '');
     },
     room: (text) => {
-      room.textContent = text;
+      setText(room, text);
     },
     offer: (cards) => {
       offer.hidden = !cards;

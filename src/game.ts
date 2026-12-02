@@ -441,7 +441,7 @@ export async function createGame(hud: Hud): Promise<Game> {
     }
   };
 
-  const step = (dt: number) => {
+  const stepBody = (dt: number) => {
     const edges = input.edges();
     if (edges.grade) {
       const at = GRADES.indexOf(post.grade());
@@ -455,23 +455,19 @@ export async function createGame(hud: Hud): Promise<Game> {
     }
     if (edges.restart && mode !== 'title') {
       beginRun(false);
-      input.endFrame();
       return;
     }
     if (mode === 'title') {
       if (edges.daily) beginRun(true);
       else if (edges.start && !edges.grade && !edges.shake && !edges.bloom && !edges.particles) beginRun(false);
-      input.endFrame();
       return;
     }
     if (mode === 'summary') {
-      input.endFrame();
       return;
     }
     if (mode === 'offer') {
       const choice = edges.choose || (edges.confirm ? 1 : 0);
       if (choice) pick(choice);
-      input.endFrame();
       return;
     }
 
@@ -481,7 +477,6 @@ export async function createGame(hud: Hud): Promise<Game> {
         player.stateT += dt;
         if (player.stateT > 0.55) finish(false);
       }
-      input.endFrame();
       return;
     }
 
@@ -496,7 +491,6 @@ export async function createGame(hud: Hud): Promise<Game> {
 
     if (hitstop > 0) {
       hitstop -= dt;
-      input.endFrame();
       return;
     }
 
@@ -655,7 +649,15 @@ export async function createGame(hud: Hud): Promise<Game> {
         else openOffer();
       }
     }
-    input.endFrame();
+  };
+
+  /** One exit for every early return in stepBody, so keys never stay stuck. */
+  const step = (dt: number) => {
+    try {
+      stepBody(dt);
+    } finally {
+      input.endFrame();
+    }
   };
 
   const pick = (choice: number) => {

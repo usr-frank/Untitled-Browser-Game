@@ -460,7 +460,7 @@ export async function createGame(hud: Hud): Promise<Game> {
     }
     if (mode === 'title') {
       if (edges.daily) beginRun(true);
-      else if (edges.start && !edges.grade && !edges.shake) beginRun(false);
+      else if (edges.start && !edges.grade && !edges.shake && !edges.bloom && !edges.particles) beginRun(false);
       input.endFrame();
       return;
     }

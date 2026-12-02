@@ -558,10 +558,6 @@ export async function createGame(hud: Hud): Promise<Game> {
         spawnEnemy(live, 'wisp', enemy.x - 1.8, enemy.z + 0.4);
         audio.roar();
       }
-      if (enemy.cue === 'die') {
-        enemy.rig.dissolve.value = 0.02;
-        burstAt(enemy.x, enemy.z, 0.9, 0.55, 0.3, 22, 4);
-      }
       const charging = enemy.state === 'charge' && (enemy.kind === 'beetle' || enemy.kind === 'armor' || enemy.kind === 'boss');
       if (charging && enemy.touchCd <= 0 && Math.hypot(enemy.x - player.x, enemy.z - player.z) < enemy.r + player.r) {
         enemy.touchCd = 0.5;

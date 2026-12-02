@@ -38,7 +38,11 @@ export function loadMeta(): Meta {
 }
 
 export function saveMeta(meta: Meta): void {
-  localStorage.setItem(KEY, JSON.stringify(meta));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(meta));
+  } catch {
+    // Blocked or full storage: keep the in-memory meta, lose persistence only.
+  }
 }
 
 export function bankEmbers(meta: Meta, amount: number): Meta {

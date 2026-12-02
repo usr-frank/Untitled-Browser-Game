@@ -604,11 +604,18 @@ export async function createGame(hud: Hud): Promise<Game> {
     for (let i = shots.length - 1; i >= 0; i--) if (shots[i]!.life <= 0) shots.splice(i, 1);
 
     if (live.built.plan.kind === 'shop' && edges.confirm) {
-      for (const slot of live.built.shop) {
-        if (slot.sold) continue;
-        if (Math.hypot(player.x - slot.x, player.z - slot.z) > 1.5) continue;
-        const price = Math.max(1, slot.price - feelBonus.shopCut);
-        if (embers < price) continue;
+      let slot: (typeof live.built.shop)[number] | null = null;
+      let best = 1.5;
+      for (const cand of live.built.shop) {
+        if (cand.sold) continue;
+        const d = Math.hypot(player.x - cand.x, player.z - cand.z);
+        if (d <= best) {
+          best = d;
+          slot = cand;
+        }
+      }
+      const price = slot ? Math.max(1, slot.price - feelBonus.shopCut) : 0;
+      if (slot && embers >= price) {
         embers -= price;
         slot.sold = true;
         slot.mesh.mesh.visible = false;

@@ -37,8 +37,6 @@ const BIOMES: Record<BiomeId, Biome> = {
   forge: { id: 'forge', fog: 0x3a2218, hemi: 0xffc9a0, ground: 0x4a2a18, sun: 0xffb070, floor: 0x6a4638, post: [1.14, 0.9, 0.74], torch: 0xff6a22 },
 };
 
-export type Offer = { kind: 'relic'; id: string } | { kind: 'leave' };
-
 export type RoomPlan = {
   kind: RoomKind;
   biome: BiomeId;
@@ -85,7 +83,6 @@ export type Crate = {
   x: number;
   z: number;
   half: number;
-  lockX: number;
 };
 
 export type Plate = { mesh: Mesh; x: number; z: number };
@@ -186,7 +183,7 @@ export function buildRoom(scene: Scene, bank: Bank, plan: RoomPlan, mimic: boole
     mesh.receiveShadow = true;
     mesh.position.set(-2.4, 0.58, 0.2);
     group.add(mesh);
-    crate = { mesh, x: -2.4, z: 0.2, half: 0.66, lockX: 9 };
+    crate = { mesh, x: -2.4, z: 0.2, half: 0.66 };
     const plateMesh = new Mesh(new CylinderGeometry(0.7, 0.7, 0.06, 16), std(bank.moss, 1, 1, 0xffe08a));
     plateMesh.position.set(2.6, 0.05, 0.2);
     group.add(plateMesh);
@@ -241,6 +238,3 @@ export function buildRoom(scene: Scene, bank: Bank, plan: RoomPlan, mimic: boole
   };
 }
 
-export function biomeOf(id: BiomeId): Biome {
-  return BIOMES[id];
-}

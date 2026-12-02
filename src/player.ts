@@ -72,31 +72,6 @@ export function createPlayer(rig: SpriteRig): Player {
   return p;
 }
 
-export function resetPlayer(p: Player): void {
-  p.x = 0;
-  p.z = 12;
-  p.hp = p.maxHp;
-  p.facingX = 0;
-  p.facingZ = -1;
-  p.vx = 0;
-  p.vz = 0;
-  p.state = 'idle';
-  p.stateT = 0;
-  p.swing = 1;
-  p.combo = false;
-  p.iframes = 0;
-  p.spinCd = 0;
-  p.dodgeCd = 0;
-  p.hitIds.clear();
-  p.attack = null;
-  p.cue = null;
-  p.alive = true;
-  p.rig.mesh.visible = true;
-  p.rig.scaleX.value = 1;
-  p.rig.scaleY.value = 1;
-  p.rig.flash.value = 0;
-}
-
 function face(p: Player, x: number, z: number): void {
   const d = Math.hypot(x, z);
   if (d > 0.001) {

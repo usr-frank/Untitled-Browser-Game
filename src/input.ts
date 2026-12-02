@@ -19,7 +19,6 @@ export type Buttons = {
 export class Input {
   private held = new Set<string>();
   private pressed = new Set<string>();
-  private canvas: HTMLElement | null = null;
   mx = 0;
   my = 0;
   aimFresh = 0;
@@ -32,7 +31,6 @@ export class Input {
   private polled = false;
 
   attach(canvas: HTMLElement): void {
-    this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       if (!this.held.has(e.code)) this.pressed.add(e.code);
@@ -144,10 +142,5 @@ export class Input {
     this.rightEdge = false;
     this.padPressed.fill(false);
     this.polled = false;
-  }
-
-  canvasSize(): { w: number; h: number } {
-    const r = this.canvas?.getBoundingClientRect();
-    return { w: r?.width || window.innerWidth, h: r?.height || window.innerHeight };
   }
 }
